@@ -10,9 +10,9 @@ namespace homer {
         Component(homer::Entity* parent);
 
         virtual void Start() {}
-        /*virtual void Update(float dt) {}
-        virtual void Draw() {}*/
         virtual void Destroy() {}
+
+        homer::Entity* GetEntity() const { return m_Entity; }
 
     protected:
         homer::Entity* m_Entity = nullptr;

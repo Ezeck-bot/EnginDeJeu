@@ -1,7 +1,11 @@
 
 #include "Engine.h"
 #include "Menu.h"
+#include "Aide.h"
 #include "Niveau1.h"
+#include "Niveau2.h"
+#include "Niveau3.h"
+#include "Fin.h"
 #ifdef _WIN32
 
 #ifdef _DEBUG
@@ -23,7 +27,14 @@ static void InitGame()
 
 	//enregistrer les scenes
 	eng->world()->Register("Menu", new Menu());
+	eng->world()->Register("Aide", new Aide());
 	eng->world()->Register("Niveau1", new Niveau1());
+	eng->world()->Register("Niveau2", new Niveau2());
+	eng->world()->Register("Niveau3", new Niveau3());
+	eng->world()->Register("Fin", new Fin());
+
+	//chager l'ordre des scenes
+	eng->world()->InitSceneOrder();
 
 	// Charger la scène de départ
 	eng->world()->Load("Menu");

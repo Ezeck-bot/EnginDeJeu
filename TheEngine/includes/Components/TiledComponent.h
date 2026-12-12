@@ -1,8 +1,12 @@
 #pragma once
 #include <string>
 #include <vector>
+#include <map>
 #include "Component.h"
 #include "IDrawable.h"
+
+
+enum class TileType { Empty, Brick, Steel, Water, Grass, Eagle, Enemy, Life }; //les différentes Tuiles de mes map
 
 class TiledComponent : public homer::Component, public homer::IDrawable {
 public:
@@ -11,6 +15,18 @@ public:
 
 	virtual void Start() override;
 	virtual void Draw() override;
+
+    void SetTileType(unsigned int gid, TileType type);
+    TileType GetTileTypeAt(int col, int row) const;
+
+    // le rectangle (en pixels écran) touche-t-il une case non vide ?
+    bool IsBlocked(float x, float y, float w, float h) const;
+
+    // pour les balles : renvoie le type le plus fort touché, et détruit les briques si demandé
+    TileType HitTiles(float x, float y, float w, float h, bool destroy);
+
+    int CountTile(unsigned int gid) const; //compter le nombre de taille
+    bool RemoveLastTile(unsigned int gid); //supprimer la derniere ligne
 
 private:
     struct Tileset
@@ -35,6 +51,9 @@ private:
     std::string FindString(const std::string& text, const std::string& key);
     std::string GetFolder(const std::string& path);
 
+    // cases recouvertes par un rectangle
+    bool GetCellRange(float x, float y, float w, float h,int& c0, int& r0, int& c1, int& r1) const;
+
     // Données de la map
     int m_mapW = 0;
     int m_mapH = 0;
@@ -45,4 +64,5 @@ private:
 
     std::vector<Tileset> m_tilesets;
     std::vector<unsigned int> m_tiles;
+    std::map<unsigned int, TileType> m_types;
 };

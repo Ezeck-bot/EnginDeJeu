@@ -21,6 +21,8 @@ bool homer::Engine::Init(const char* title, int w, int h) {
     //monde
     m_world = new World();
 
+    m_collision = new Collision();
+
     m_gfx = new SDLGfx();
     if (!homer::Engine::Get()->gfx()->Init(title, w, h))
     {
@@ -140,6 +142,8 @@ void homer::Engine::Shutdown() {
     m_audio->Shutdown();
 
     //delete
+    delete m_collision;
+    m_collision = NULL;
     delete m_audio;
     m_audio = NULL;
     delete m_input;

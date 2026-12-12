@@ -8,6 +8,38 @@
 #include <vector>
 
 
+// ce que chaque type de tuile fait, décrit une seule fois
+struct TileProps {
+    bool blocksTank;     // un char peut-il la traverser ? (false = oui)
+    bool blocksBullet;   // une balle s'y arrête-t-elle ?
+    bool destructible;   // une balle la détruit-elle ?
+};
+
+TileProps GetProps(TileType type)
+{
+    switch (type)
+    {
+        case TileType::Brick: 
+            return { true,  true,  true };    // bloque tout, se détruit
+        case TileType::Steel: 
+            return { true,  true,  false };   // bloque tout, indestructible
+        case TileType::Water: 
+            return { true,  false, false };   // bloque les chars, pas les balles
+        case TileType::Eagle: 
+            return { true,  true,  false };   // détruit fin de partie
+        case TileType::Grass:
+            return { false, false, false };   // traversable par tout
+        case TileType::Enemy:
+            return { false, false, false };   
+        case TileType::Life:
+            return { false, false, false };   
+        case TileType::Empty:
+            return { false, false, false };
+        default:              
+            return { false, false, false };
+    }
+}
+
 TiledComponent::TiledComponent(const std::string& fichierXML, float scale)
     : m_scale(scale)
 {
@@ -71,6 +103,94 @@ void TiledComponent::Draw()
             Color{ 255, 255, 255, 255 }
         );
     }
+}
+
+//Donner le typer de la tile en fonction de son gid
+void TiledComponent::SetTileType(unsigned int gid, TileType type)
+{
+    m_types[gid] = type;
+}
+
+TileType TiledComponent::GetTileTypeAt(int col, int row) const
+{
+    // hors de la carte : un mur indestructible (personne ne sort du terrain)
+    if (col < 0 || row < 0 || col >= m_mapW || row >= m_mapH)
+    {
+        return TileType::Steel;
+    }
+
+    const unsigned int gid = m_tiles[static_cast<size_t>(row) * m_mapW + col];
+    if (gid == 0) return TileType::Empty;
+
+    auto it = m_types.find(gid);
+    return (it != m_types.end()) ? it->second : TileType::Empty;
+}
+
+//EMPECHE LES TANK DE TRAVERSEE UN CERTAIN TYPE DE TILE
+bool TiledComponent::IsBlocked(float x, float y, float w, float h) const
+{
+    int c0, r0, c1, r1;
+    if (!GetCellRange(x, y, w, h, c0, r0, c1, r1)) return false;
+
+    for (int r = r0; r <= r1; r++)
+    {
+        for (int c = c0; c <= c1; c++)
+        {
+            const TileType type = GetTileTypeAt(c, r);
+            if (GetProps(type).blocksTank) return true;
+        }
+    }
+    return false;
+}
+
+TileType TiledComponent::HitTiles(float x, float y, float w, float h, bool destroy)
+{
+    TileType result = TileType::Empty;
+
+    int c0, r0, c1, r1;
+    if (!GetCellRange(x, y, w, h, c0, r0, c1, r1)) return result;
+
+    for (int r = r0; r <= r1; r++)
+    {
+        for (int c = c0; c <= c1; c++)
+        {
+            const TileType type = GetTileTypeAt(c, r);
+            const TileProps props = GetProps(type);
+
+            if (!props.blocksBullet) continue; //si la tile est de l'herbe, l'eau ou vide, la balle passe
+
+            // on retient ce qui a arrêté la balle (l'aigle a la priorité)
+            if (result == TileType::Empty || type == TileType::Eagle)
+            {
+                result = type;
+            }
+
+            //destruction
+            if (destroy && props.destructible)
+            {
+                m_tiles[static_cast<size_t>(r) * m_mapW + c] = 0;
+            }
+        }
+    }
+    return result;
+}
+
+int TiledComponent::CountTile(unsigned int gid) const
+{
+    return static_cast<int>(std::count(m_tiles.begin(), m_tiles.end(), gid));
+}
+
+bool TiledComponent::RemoveLastTile(unsigned int gid)
+{
+    for (size_t i = m_tiles.size(); i-- > 0; )      // du dernier au premier
+    {
+        if (m_tiles[i] == gid)
+        {
+            m_tiles[i] = 0;
+            return true;
+        }
+    }
+    return false;
 }
 
 //--CHARGER UN FICHIER XML
@@ -217,4 +337,23 @@ std::string TiledComponent::GetFolder(const std::string& path)
 {
     size_t slash = path.find_last_of("/\\");
     return (slash == std::string::npos) ? "" : path.substr(0, slash + 1);
+}
+
+bool TiledComponent::GetCellRange(float x, float y, float w, float h, int& c0, int& r0, int& c1, int& r1) const
+{
+    if (m_Entity == nullptr) return false;
+
+    const float cellW = m_tileW * m_scale;
+    const float cellH = m_tileH * m_scale;
+    const float ox = m_Entity->GetX();
+    const float oy = m_Entity->GetY();
+
+    // floor et non un simple cast : une coordonnée négative doit donner la case -1
+    c0 = static_cast<int>(std::floor((x - ox) / cellW));
+    r0 = static_cast<int>(std::floor((y - oy) / cellH));
+
+    // le petit epsilon évite de compter la case voisine quand on est pile contre un mur
+    c1 = static_cast<int>(std::floor((x + w - 0.001f - ox) / cellW));
+    r1 = static_cast<int>(std::floor((y + h - 0.001f - oy) / cellH));
+    return true;
 }

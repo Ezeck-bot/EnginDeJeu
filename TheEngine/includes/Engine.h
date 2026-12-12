@@ -5,6 +5,7 @@
 #include "ILogger.h"
 #include "IAudio.h"
 #include "World.h"
+#include "Collision.h"
 
 struct SDL_Window;
 struct SDL_Renderer;
@@ -14,6 +15,7 @@ class ConsoleLogger;
 class FileLogger;
 class SDLAudio;
 class World;
+class Collision;
 
 namespace homer {
 	//empecher que la classe engin soit herite avec le mot cle final
@@ -43,6 +45,7 @@ namespace homer {
 		ILogger* logger() { return m_logger; };
 		IAudio* audio() { return m_audio; };
 		World* world() { return m_world; };
+		Collision* collision() { return m_collision; };
 	private:
 		//ici on gere la gestion de la detection des message
 
@@ -62,6 +65,7 @@ namespace homer {
 		ILogger* m_logger;
 		IAudio* m_audio;
 		World* m_world;
+		Collision* m_collision;
 		bool m_IsRunning = false;
 		bool m_IsInit = false;
 

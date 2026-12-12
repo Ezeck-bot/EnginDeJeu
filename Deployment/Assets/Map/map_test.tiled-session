@@ -1,5 +1,5 @@
 {
-    "activeFile": "Trophee.tsx",
+    "activeFile": "map_test.tmx",
     "expandedProjectPaths": [
         "."
     ],
@@ -34,9 +34,9 @@
     ],
     "project": "map_test.tiled-project",
     "recentFiles": [
-        "map_test.tmx",
+        "Trophee.tsx",
         "Ground.tsx",
-        "Trophee.tsx"
+        "map_test.tmx"
     ],
     "tileset.lastUsedFormat": "tsx",
     "tileset.margin": 0,

@@ -28,6 +28,13 @@ namespace homer {
         void Register(const std::string& name, IScene* scene);
         void Load(const std::string& scene);
 
+		//gestion du changement de scene
+        void InitSceneOrder();
+        void LoadNext();
+        void LoadPrevious();
+        const std::string& GetPreviousSceneName() const { return m_previousSceneName; }
+        const std::string& GetCurrentSceneName() const { return m_currentSceneName; }
+
         //avant de load une scene je dois vider la scene courante s'il y'en a une
         void Unload();
 
@@ -39,6 +46,12 @@ namespace homer {
         //scene
         std::map<std::string, IScene*> m_scenes;
         IScene* m_currentScene = nullptr;
+
+		//gestion du changement de scene
+        std::string m_previousSceneName;
+        std::string m_currentSceneName;
+        std::map<std::string, std::string> m_nextScene;
+        std::map<std::string, std::string> m_prevScene;
     };
 
 }

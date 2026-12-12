@@ -55,15 +55,51 @@ namespace homer {
     //
     void World::Load(const std::string& scene)
     {
+        // on retient la scène qu'on quitte (sauf si on recharge la même)
+        if (!m_currentSceneName.empty() && m_currentSceneName != scene)
+        {
+            m_previousSceneName = m_currentSceneName;
+        }
+
         if (m_scenes.count(scene) > 0) {
             Unload();
             m_currentScene = m_scenes[scene];
+			m_currentSceneName = scene;
             m_currentScene->Load();
 
             //Quand je finis de Load la scene je charge les entity
             for (auto entity : m_entityInWorld) {
                 entity->Start();
             }
+        }
+    }
+
+    void World::InitSceneOrder()
+    {
+		//map pour les scenes suivante
+        m_nextScene["Menu"] = "Niveau1";
+        m_nextScene["Niveau1"] = "Niveau2";
+        m_nextScene["Niveau2"] = "Niveau3";
+        m_nextScene["Niveau3"] = "Fin";
+
+        //map pour les scenes precedente
+        m_prevScene["Niveau1"] = "Menu";
+        m_prevScene["Niveau2"] = "Niveau1";
+        m_prevScene["Niveau3"] = "Niveau2";
+        m_prevScene["Fin"] = "Niveau3";
+    }
+
+    void World::LoadNext()
+    {
+        if (m_nextScene.count(m_currentSceneName) > 0) {
+            Load(m_nextScene[m_currentSceneName]);
+        }
+    }
+
+    void World::LoadPrevious()
+    {
+        if (m_prevScene.count(m_currentSceneName) > 0) {
+            Load(m_prevScene[m_currentSceneName]);
         }
     }
 

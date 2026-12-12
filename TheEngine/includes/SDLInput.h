@@ -6,6 +6,7 @@ public:
     virtual ~SDLInput() = default;
     virtual void Update() override;
     virtual bool IsKeyDown(int keycode) override;
+	virtual bool IsKeyUp(int keycode) override;
     virtual bool IsButtonDown(int button) override;
     virtual void GetMousePosition(int* x, int* y) override;
 
@@ -16,4 +17,7 @@ private:
 
     // 1 = clic gauche, 2 pour la molette, 3 pour le clic droit
     bool m_MouseStates[3]{ false, false, false };
+
+    //
+    unsigned char m_PreviousKeyStates[512] = { 0 };
 };

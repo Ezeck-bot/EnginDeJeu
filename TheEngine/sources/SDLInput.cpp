@@ -5,6 +5,10 @@
 
 void SDLInput::Update()
 {
+    if (m_KeyStates != nullptr) {
+        memcpy(m_PreviousKeyStates, m_KeyStates, SDL_NUM_SCANCODES);
+    }
+
     m_KeyStates = SDL_GetKeyboardState(nullptr);
     SDL_Event _event;
 
@@ -73,10 +77,18 @@ int keys[] = {
     28,
     29,
     44,
+	41,
 };
 bool SDLInput::IsKeyDown(int keycode)
 {
 	return m_KeyStates[keys[keycode]];
+}
+
+//fonction pour si j'appuie sur une touche et que je la relache
+bool SDLInput::IsKeyUp(int keycode)
+{
+    int scancode = keys[keycode];
+    return !m_KeyStates[scancode] && m_PreviousKeyStates[scancode];
 }
 
 bool SDLInput::IsButtonDown(int button)

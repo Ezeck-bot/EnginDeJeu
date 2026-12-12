@@ -34,6 +34,7 @@ project.isStaticLib = true;
 project.addIncludeDir(path.resolve("./BattleCity/includes"));
 project.addIncludeDir(path.resolve("./TheEngine/includes"));
 project.addIncludeDir(path.resolve("./TheEngine/includes/Components"));
+project.addIncludeDir(path.resolve("./TheEngine/includes/States"));
 project.addFiles('sources/**','includes/**');
 
 project.addProvider(project,false);

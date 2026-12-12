@@ -1,5 +1,7 @@
 #include "ControllerComponent.h"
-#include <BulletComponent.h>
+#include "AtlasComponent.h"
+#include "AnimationComponent.h"
+#include "TiledComponent.h"
 
 ControllerComponent::ControllerComponent()
 {
@@ -15,7 +17,7 @@ ControllerComponent::~ControllerComponent()
 void ControllerComponent::Start()
 {
     //musique du jeu
-    m_musicId = homer::Engine::Get()->audio()->LoadMusic("Assets/Audio/SoundTrack2.wav");
+    m_musicId = homer::Engine::Get()->audio()->LoadMusic("Assets/Audio/battleCity.mp3");
     homer::Engine::Get()->audio()->PlayMusic(m_musicId, -1);
 
     //effet sonore (sfx)
@@ -25,12 +27,21 @@ void ControllerComponent::Start()
 
     m_animation = m_Entity->GetComponent<AnimationComponent>();
 
-    //audio
+    //map
+    homer::Entity* mapEntity = homer::Engine::Get()->world()->Find("Map");
+    if (mapEntity != nullptr)
+    {
+        m_map = mapEntity->GetComponent<TiledComponent>();
+    }
 }
 
 void ControllerComponent::Update(float dt)
 {
-    homer::Entity* fire = homer::Engine::Get()->world()->Find("Bullet");
+    //homer::Entity* fire = homer::Engine::Get()->world()->Find("Bullet_Player");
+
+    //ancienne psosition
+    const float oldX = m_Entity->GetX();
+    const float oldY = m_Entity->GetY();
 
     if (homer::Engine::Get()->input()->IsKeyDown((int)Keys::Key_A)) {
 
@@ -41,7 +52,7 @@ void ControllerComponent::Update(float dt)
         m_dirX = -1.0f; m_dirY = 0.0f;
 
         //orientation image balle
-        fire->GetComponent<AtlasComponent>()->SetFrame("gauche");
+        setFrameBullet("gauche");
 
     } else if (homer::Engine::Get()->input()->IsKeyDown((int)Keys::Key_W)) {
 
@@ -52,7 +63,7 @@ void ControllerComponent::Update(float dt)
         m_dirX = 0.0f; m_dirY = -1.0f;
 
         //orientation image balle
-        fire->GetComponent<AtlasComponent>()->SetFrame("haut");
+        setFrameBullet("haut");
 
     } else if (homer::Engine::Get()->input()->IsKeyDown((int)Keys::Key_S)) {
 
@@ -63,7 +74,7 @@ void ControllerComponent::Update(float dt)
         m_dirX = 0.0f; m_dirY = 1.0f;
 
         //orientation image balle
-        fire->GetComponent<AtlasComponent>()->SetFrame("bas");
+        setFrameBullet("bas");
 
     } else if (homer::Engine::Get()->input()->IsKeyDown((int)Keys::Key_D)) {
 
@@ -74,34 +85,62 @@ void ControllerComponent::Update(float dt)
         m_dirX = 1.0f; m_dirY = 0.0f;
 
         //orientation image balle
-        fire->GetComponent<AtlasComponent>()->SetFrame("droite");
+        setFrameBullet("droite");
     }
 
-    //animation
-    if (homer::Engine::Get()->input()->IsKeyDown((int)Keys::Key_E))
+    //si je suis bloquer, un mur devant moi je reste ou je suis
+    const float w = 26.0f, h = 32.0f;   // taille du char à l'écran
+    if (m_map != nullptr && m_map->IsBlocked(m_Entity->GetX(), m_Entity->GetY(), w, h))
     {
-        m_animation->Stop();
+        m_Entity->SetPositionX(oldX);
+        m_Entity->SetPositionY(oldY);
     }
 
-    if (homer::Engine::Get()->input()->IsKeyDown((int)Keys::Key_F))
+    if (homer::Engine::Get()->input()->IsKeyUp((int)Keys::SPACE))
     {
-        //m_animation->Stop();
 
-        if (fire != nullptr)
+        homer::Entity* bullet = FindFreeBullet(); //je récupère une balle libre dans la pool
+
+        if (bullet != nullptr)
         {
-            
-
-            fire->SetPositionX(m_Entity->GetX()+12);
-            fire->SetPositionY(m_Entity->GetY()+12); //+12 pour centrer
-            fire->GetComponent<BulletComponent>()->Fire(m_dirX, m_dirY);
-            fire->SetActive(true);
+            BulletComponent* b = bullet->GetComponent<BulletComponent>();
+            if (b != nullptr)
+            {
+                b->GetEntity()->SetPositionX(m_Entity->GetX() + 12);
+                b->GetEntity()->SetPositionY(m_Entity->GetY() + 12); //+12 pour centrer
+                b->Fire(m_dirX, m_dirY, "Enemy");
+                b->GetEntity()->SetActive(true);
+            }
         }
     }
 
     //pour changer de scene
-    if (homer::Engine::Get()->input()->IsKeyDown((int)Keys::SPACE))
+    //p pour scene suivante
+	//q pour scene precedente
+    if (homer::Engine::Get()->input()->IsKeyUp((int)Keys::Key_P))
     {
-        homer::Engine::Get()->world()->Load("Niveau1");
+        homer::Engine::Get()->world()->LoadNext();
+    }
+
+    if (homer::Engine::Get()->input()->IsKeyUp((int)Keys::Key_Q))
+    {
+        homer::Engine::Get()->world()->LoadPrevious();
+    }
+
+    if (homer::Engine::Get()->input()->IsKeyUp((int)Keys::ESC))
+    {
+
+        homer::World* world = homer::Engine::Get()->world();
+
+        if (world->GetCurrentSceneName() == "Aide")
+        {
+            // on copie le nom : Load modifie m_previousSceneName pendant qu'il s'exécute
+            const std::string back = world->GetPreviousSceneName();
+            world->Load(back);
+        }
+        else {
+            world->Load("Aide");
+        }
     }
 
     //audio
@@ -115,7 +154,7 @@ void ControllerComponent::Update(float dt)
         homer::Engine::Get()->audio()->PlaySFX(m_soundId, 0);
     }
 
-    if (homer::Engine::Get()->input()->IsKeyDown((int)Keys::Key_P)) {
+    if (homer::Engine::Get()->input()->IsKeyDown((int)Keys::Key_O)) {
 
         homer::Engine::Get()->audio()->PauseMusic();
     }
@@ -141,5 +180,29 @@ void ControllerComponent::Update(float dt)
 
         m_currentVolume++;
         homer::Engine::Get()->audio()->SetVolume(m_currentVolume);
+    }
+}
+
+void ControllerComponent::RegisterBullet(homer::Entity* bullet)
+{
+    if (bullet != nullptr) m_bullets.push_back(bullet);
+}
+
+homer::Entity* ControllerComponent::FindFreeBullet() const
+{
+    for (homer::Entity* e : m_bullets) {
+        if (!e->IsActive()) {
+            return e;
+        }
+    }
+    return nullptr;
+}
+
+void ControllerComponent::setFrameBullet(const char* frameName)
+{
+    for (size_t i = 0; i < 10; i++)
+    {
+        homer::Entity* fire = homer::Engine::Get()->world()->Find("Bullet_Player_" + std::to_string(i));
+        fire->GetComponent<AtlasComponent>()->SetFrame(frameName);
     }
 }

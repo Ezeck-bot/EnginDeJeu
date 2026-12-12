@@ -24,6 +24,13 @@ void AnimationComponent::Stop()
 
 void AnimationComponent::Play(const std::string& name, bool loop)
 {
+	auto it = m_clips.find(name);
+	if (it == m_clips.end())
+	{
+		m_playing = false;
+		return;
+	}
+
 	m_currentClip = name;
 	m_loop = loop;
 
@@ -69,6 +76,12 @@ void AnimationComponent::Update(float dt)
 
 void AnimationComponent::SearchWidthHeightImage()
 {
+
+	if (m_frameInRows <= 0)
+	{
+		return;
+	}
+
 	int _frame = m_clips.at(m_currentClip).start + m_currentFrame;
 
 	int _col = _frame % m_frameInRows;

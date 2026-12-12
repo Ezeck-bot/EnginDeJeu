@@ -10,6 +10,7 @@ struct RectClip {
 	float delay = 0.0f;
 };
 
+//
 class AnimationComponent : public SpriteComponent, public homer::IUpdatable {
 public:
 
@@ -24,6 +25,9 @@ public:
 
 	virtual void Update(float dt) override;
 
+	bool IsPlaying() const { return m_playing; }
+
+	// recherche la largeur et la hauteur de l'image à partir du nom du clip et du numéro de frame
 	void SearchWidthHeightImage();
 
 private:
